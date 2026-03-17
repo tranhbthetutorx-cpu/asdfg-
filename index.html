@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>TutorX Map PRO MAX</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+<style>
+body { margin:0; }
+#map { height:100vh; }
+
+.leaflet-popup-content {
+  font-size:14px;
+  line-height:1.4;
+}
+</style>
+</head>
+
+<body>
+<div id="map"></div>
+
+<script>
+
+// 🔥 LINK SHEET CỦA BẠN
+const RAW_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTl3sqKwuoXFA2mTdddY7M12hpZsjVbHiTUw7E8q9f5i2EtwKC7pLT8H8XzHHlBijq4m62a-IW3xHuR/pub?gid=962361719&single=true&output=csv";
+
+// 🔥 FIX CORS
+const SHEET_URL = "https://api.allorigins.win/raw?url=" + encodeURIComponent(RAW_URL);
+
+// 🚀 TẠO MAP
+const map = L.map('map', { preferCanvas:true })
+.setView([10.7769,106.7009], 11);
+
+// 🌍 MAP
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom:19
+}).addTo(map);
+
+// 🎯 MÀU THEO MÔN
+function getColor(s){
+  if(!s) return "gray";
+  s = s.toLowerCase();
+
+  if(s.includes("toán")) return "red";
+  if(s.includes("anh")) return "orange";
+  if(s.includes("lý")) return "blue";
+  if(s.includes("hóa")) return "purple";
+  if(s.includes("sinh")) return "green";
+
+  return "gray";
+}
+
+// 🚀 LOAD DATA
+Papa.parse(SHEET_URL,{
+  download:true,
+  header:true,
+  skipEmptyLines:true,
+
+  complete:function(res){
+
+    const bounds = [];
+
+    res.data.forEach(row=>{
+
+      const lat = parseFloat(row.Lat);
+      const lng = parseFloat(row.Lng);
+
+      if(isNaN(lat) || isNaN(lng)) return;
+
+      bounds.push([lat,lng]);
+
+      const marker = L.circleMarker([lat,lng],{
+        radius:8,
+        color:getColor(row.MonDay),
+        fillColor:getColor(row.MonDay),
+        fillOpacity:0.9
+      }).addTo(map);
+
+      marker.bindPopup(`
+        <b>${row.TenGiaSu}</b><br>
+        📘 ${row.MonDay}<br>
+        📍 ${row.DiaChiDayDu}<br>
+        📏 Bán kính: ${row.BanKinh_km} km
+      `);
+    });
+
+    // 🔥 AUTO ZOOM
+    if(bounds.length > 0){
+      map.fitBounds(bounds);
+    }else{
+      alert("❌ Không có dữ liệu hợp lệ!");
+    }
+
+  },
+
+  error:function(err){
+    console.error(err);
+    alert("❌ Lỗi load dữ liệu!");
+  }
+});
+
+</script>
+</body>
+</html>
